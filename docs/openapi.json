@@ -1,0 +1,550 @@
+{
+  "components": {
+    "schemas": {
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "Query": {
+        "properties": {
+          "additional": {
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "type": "array"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "type": "array"
+          },
+          "authority": {
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "type": "array"
+          },
+          "error": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "query_time_ms": {
+            "type": "integer"
+          },
+          "raw": {
+            "type": "string"
+          },
+          "resolver": {
+            "$ref": "#/components/schemas/Resolver"
+          },
+          "server": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/TraceStep"
+            },
+            "type": "array"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostname",
+          "type",
+          "resolver",
+          "status",
+          "answers",
+          "query_time_ms",
+          "server",
+          "protocol",
+          "raw"
+        ],
+        "type": "object"
+      },
+      "Record": {
+        "properties": {
+          "class": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ttl": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "class",
+          "ttl",
+          "data"
+        ],
+        "type": "object"
+      },
+      "Request": {
+        "properties": {
+          "dnssec": {
+            "description": "Set the DO bit and return DNSSEC records.",
+            "type": "boolean"
+          },
+          "hostnames": {
+            "description": "Domain names to look up (IP addresses when reverse is true).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "resolvers": {
+            "description": "Resolver ids from /api/resolvers (or addresses, when custom resolvers are allowed). Empty uses the defaults.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reverse": {
+            "description": "Reverse (PTR) lookup: each hostname is an IP address.",
+            "type": "boolean"
+          },
+          "trace": {
+            "description": "Trace the delegation from the root servers, like dig +trace.",
+            "type": "boolean"
+          },
+          "type": {
+            "description": "Record type (A, AAAA, MX, ...). Empty or AUTO discovers the common types.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostnames"
+        ],
+        "type": "object"
+      },
+      "Resolver": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "protocol"
+        ],
+        "type": "object"
+      },
+      "ResolversResponse": {
+        "properties": {
+          "defaults": {
+            "description": "Resolver ids used when a lookup names none.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "resolvers": {
+            "items": {
+              "$ref": "#/components/schemas/Resolver"
+            },
+            "type": "array"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "resolvers",
+          "defaults",
+          "types"
+        ],
+        "type": "object"
+      },
+      "Response": {
+        "properties": {
+          "duration_ms": {
+            "type": "integer"
+          },
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/Query"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "queries",
+          "duration_ms"
+        ],
+        "type": "object"
+      },
+      "TraceStep": {
+        "properties": {
+          "query_time_ms": {
+            "type": "integer"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "type": "array"
+          },
+          "server": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "server",
+          "zone",
+          "records",
+          "query_time_ms"
+        ],
+        "type": "object"
+      },
+      "TypesResponse": {
+        "properties": {
+          "types": {
+            "description": "Record types the lookup endpoint accepts (besides AUTO).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "types"
+        ],
+        "type": "object"
+      },
+      "VersionResponse": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "DNS lookups across many hostnames, record types and public resolvers, with answers side by side. Public and unauthenticated.",
+    "title": "Diglett",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/lookup": {
+      "get": {
+        "description": "Queries every hostname against every resolver and returns the answers side by side.",
+        "operationId": "lookup_get",
+        "parameters": [
+          {
+            "description": "Hostname(s) to look up; repeatable or comma/newline separated. Aliases: host, hostname, q.",
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "Record type (A, AAAA, MX, ...). Empty or AUTO discovers the common types.",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Resolver id(s) from /api/resolvers (or addresses, when custom resolvers are allowed); repeatable or comma separated. Alias: resolvers. Empty uses the defaults.",
+            "in": "query",
+            "name": "resolver",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "Reverse (PTR) lookup: each name is an IP address.",
+            "in": "query",
+            "name": "reverse",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Trace the delegation from the root servers, like dig +trace.",
+            "in": "query",
+            "name": "trace",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Set the DO bit and return DNSSEC records.",
+            "in": "query",
+            "name": "dnssec",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Return dig-style plain text instead of JSON (or send Accept: text/plain).",
+            "in": "query",
+            "name": "text",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Response"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "description": "One dig-style block per query.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request: malformed JSON body, no hostname, too many hostnames or resolvers, an unknown resolver or record type."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Method not allowed."
+          }
+        },
+        "summary": "Look up DNS records (query parameters)"
+      },
+      "post": {
+        "description": "Queries every hostname against every resolver and returns the answers side by side.",
+        "operationId": "lookup",
+        "parameters": [
+          {
+            "description": "Return dig-style plain text instead of JSON (or send Accept: text/plain).",
+            "in": "query",
+            "name": "text",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Response"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "description": "One dig-style block per query.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request: malformed JSON body, no hostname, too many hostnames or resolvers, an unknown resolver or record type."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Method not allowed."
+          }
+        },
+        "summary": "Look up DNS records"
+      }
+    },
+    "/api/resolvers": {
+      "get": {
+        "description": "The resolvers lookups can use, the default selection and the supported record types.",
+        "operationId": "list_resolvers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolversResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the configured resolvers"
+      }
+    },
+    "/api/types": {
+      "get": {
+        "operationId": "list_types",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the supported record types"
+      }
+    },
+    "/api/version": {
+      "get": {
+        "operationId": "version",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Server version"
+      }
+    },
+    "/healthz": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Liveness probe"
+      }
+    }
+  }
+}

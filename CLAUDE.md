@@ -19,17 +19,22 @@ make fmt         # gofmt -w . (CI fails on unformatted files)
 make run         # go run . on :8080
 make build       # static binary with -X main.version
 make docker
+make openapi     # regenerate docs/openapi.json (go run . -openapi docs/openapi.json)
 ```
 
 ## Architecture
 
 ```
-main.go               entrypoint, flags (-config), version
+main.go               entrypoint, flags (-config, -version, -openapi PATH), JSON logging setup
 internal/config       layered config: defaults → YAML (config.example.yaml) → DIGLETT_* env (env wins)
 internal/lookup       DNS engine: transports (UDP with TCP fallback, TCP, DoT, DoH), discovery of
                       common record types, PTR, delegation trace, dig-style text output (miekg/dns)
 internal/server       net/http mux: /api/lookup (GET|POST), /api/resolvers, /api/types,
-                      /api/version, /healthz; middleware; serves the embedded UI
+                      /api/version, /healthz, /openapi.json, /metrics; serves the embedded UI
+  openapi.go          the API route table: registers the routes and generates the OpenAPI
+                      3.1 document from it and the Go types (json + desc/openapi tags)
+  observability.go    platform logs/metrics (P6): JSON slog lines, X-Request-ID, Prometheus
+                      http_* metrics by mux pattern; /metrics is 404 through a proxy
 web/                  embed.go + static/ (vanilla HTML/CSS/JS, dark blue theme, icons)
 charts/diglett        Helm chart (HPA, PDB, chart tests under ci/)
 ```
@@ -39,6 +44,11 @@ charts/diglett        Helm chart (HPA, PDB, chart tests under ci/)
 - Safety limits for the public, unauthenticated API: `max_hostnames`, `max_resolvers`,
   per-request concurrency and timeouts in config. Ad-hoc resolvers (`allow_custom_resolvers`)
   must stay **plain DNS servers only**, never arbitrary URLs, or the API becomes an SSRF relay.
+- A new API route goes in `apiRoutes` (openapi.go), never straight on the mux, then
+  `make openapi`: `TestOpenAPIDocIsCurrent` fails on a stale `docs/openapi.json`. The committed
+  document says version 1.0.0 (`SpecVersion`); `/openapi.json` reports the running version.
+- Metric and log field names match zollo_platform.observability (the Python apps) so the
+  shared Grafana dashboard and alerts work unchanged; don't rename them.
 - Container: distroless static, non-root, read-only root filesystem, no capabilities. This is
   the hardening baseline the other Zollo apps are moving to; don't weaken it.
 

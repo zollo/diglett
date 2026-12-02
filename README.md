@@ -181,7 +181,8 @@ DIGLETT_RESOLVERS="google|Google|8.8.8.8|udp|Public, cf-doh|Cloudflare DoH|https
 ## API
 
 Diglett is API-first: the web UI calls exactly these endpoints, and so can you.
-No authentication is required.
+No authentication is required. The OpenAPI 3.1 document is served at
+`/openapi.json` and committed as [`docs/openapi.json`](docs/openapi.json).
 
 ### `GET|POST /api/lookup`
 
@@ -260,6 +261,16 @@ types — this is what populates the UI.
 ### `GET /api/version` · `GET /healthz`
 
 Version info and a health probe.
+
+### Logs and metrics
+
+Diglett logs one JSON object per line on stdout (with a `request_id`, echoed in
+the `X-Request-ID` response header) and serves Prometheus metrics at `/metrics`:
+`http_requests_total`, `http_request_duration_seconds` and
+`http_requests_in_progress`, labelled by route, the same as the other Zollo
+Platform apps. `/metrics` answers 404 to requests that came through a proxy
+(any `X-Forwarded-*`, `X-Real-IP` or `Forwarded` header), so Prometheus scrapes
+the pod directly.
 
 ## Development
 

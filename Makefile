@@ -2,7 +2,7 @@ VERSION ?= dev
 IMAGE ?= ghcr.io/zollo/diglett
 BIN ?= diglett
 
-.PHONY: build run test vet fmt tidy docker clean
+.PHONY: build run test vet fmt tidy docker clean openapi
 
 build: ## Build the diglett binary
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o $(BIN) .
@@ -24,6 +24,9 @@ tidy: ## Tidy module dependencies
 
 docker: ## Build the container image
 	docker build --build-arg VERSION=$(VERSION) -t $(IMAGE):$(VERSION) -t $(IMAGE):latest .
+
+openapi: ## Regenerate docs/openapi.json
+	go run . -openapi docs/openapi.json
 
 clean:
 	rm -f $(BIN)

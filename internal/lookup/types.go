@@ -33,22 +33,22 @@ type Record struct {
 type Request struct {
 	// Hostnames to look up. Each entry is a domain name (or an IP address when
 	// Reverse is true).
-	Hostnames []string `json:"hostnames"`
+	Hostnames []string `json:"hostnames" desc:"Domain names to look up (IP addresses when reverse is true)."`
 	// Type is the record type to query (A, AAAA, MX, ...). Empty or "AUTO"
 	// triggers automatic record discovery across a curated set of types.
-	Type string `json:"type"`
+	Type string `json:"type" openapi:"optional" desc:"Record type (A, AAAA, MX, ...). Empty or AUTO discovers the common types."`
 	// Resolvers is a list of resolver IDs (from the configured set) and/or
 	// literal resolver addresses (e.g. "8.8.8.8" or
 	// "https://dns.google/dns-query"). Empty falls back to the configured
 	// defaults.
-	Resolvers []string `json:"resolvers"`
+	Resolvers []string `json:"resolvers" openapi:"optional" desc:"Resolver ids from /api/resolvers (or addresses, when custom resolvers are allowed). Empty uses the defaults."`
 	// Reverse performs a reverse (PTR) lookup, treating each hostname as an IP.
-	Reverse bool `json:"reverse"`
+	Reverse bool `json:"reverse" openapi:"optional" desc:"Reverse (PTR) lookup: each hostname is an IP address."`
 	// Trace performs an iterative resolution from the root servers, mirroring
 	// "dig +trace".
-	Trace bool `json:"trace"`
+	Trace bool `json:"trace" openapi:"optional" desc:"Trace the delegation from the root servers, like dig +trace."`
 	// DNSSEC sets the DO bit and requests DNSSEC records.
-	DNSSEC bool `json:"dnssec"`
+	DNSSEC bool `json:"dnssec" openapi:"optional" desc:"Set the DO bit and return DNSSEC records."`
 }
 
 // Query is the result of a single hostname/type/resolver combination.
