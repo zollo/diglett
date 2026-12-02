@@ -56,8 +56,8 @@ charts/diglett        Helm chart on the zollo-app library chart (`<fullname>-web
 ## CI, releases & deployments
 
 `.github/workflows/ci.yml` is assembled from the zollo/platform reusable workflows (`@main`), plus
-Diglett's own Go job (gofmt check, vet, race tests, build and a smoke run of the binary), a
-and a multi-arch image build on PRs; `chart-lint` and `security` (gitleaks,
+Diglett's own Go job (gofmt check, vet, race tests, build and a smoke run of the binary) and a
+multi-arch image build on PRs; `chart-lint` and `security` (gitleaks,
 CodeQL go/js/actions) on every PR; on push to `main`, `release` computes the next semver and creates
 the GitHub release, `images` builds, scans (Grype), signs and attests `ghcr.io/zollo/diglett`
 (amd64 + arm64; build arg `APP_VERSION`), `chart-publish` publishes the chart to
