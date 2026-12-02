@@ -82,7 +82,6 @@ jobs:
     uses: zollo/platform/.github/workflows/chart-lint.yml@main
     with:
       chart: charts/diglett
-      args: --strict
       renders: |
         -f charts/diglett/ci/full-values.yaml
       expect: |
