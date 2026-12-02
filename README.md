@@ -84,12 +84,6 @@ docker compose up -d
 [`docker-compose.yml`](docker-compose.yml) runs the container read-only, with
 no capabilities and no new privileges.
 
-### TrueNAS SCALE
-
-[`deploy/truenas/`](deploy/truenas/) has both a Docker Compose custom app
-(Electric Eel 24.10+) and a Helm chart with a TrueNAS GUI form. See its
-[README](deploy/truenas/README.md).
-
 ### Kubernetes (Helm)
 
 ```bash
@@ -303,8 +297,7 @@ Diglett uses [Semantic Versioning](https://semver.org/) driven by
   `feat!:`) → major, otherwise patch — then tags it, publishes a **GitHub
   Release** with auto-generated notes, builds, scans, signs and pushes the image, and
   publishes the Helm chart at the same version to
-  `oci://ghcr.io/zollo/charts/diglett` (also attached to the release, with the
-  TrueNAS chart as `diglett-truenas-X.Y.Z.tgz`).
+  `oci://ghcr.io/zollo/charts/diglett` (also attached to the release).
 - The **first** release is seeded at `v1.0.0`.
 - Pull requests run the tests and build the image for both architectures
   without pushing it.
@@ -326,7 +319,6 @@ internal/lookup             DNS query engine (transports, discovery, trace)
 internal/server             HTTP API + embedded UI serving
 web/static                  the web UI and icons (embedded)
 charts/diglett              Helm chart for Kubernetes
-deploy/truenas              TrueNAS SCALE Helm chart + custom-app compose
 ```
 
 **Stack:** Go · [miekg/dns](https://github.com/miekg/dns) · vanilla HTML/CSS/JS ·

@@ -1,7 +1,7 @@
 name: CI
 
 # Built from the Zollo Platform reusable workflows (zollo/platform .github/workflows).
-# Diglett is the platform's Go exception, so the Go checks and the TrueNAS chart stay here.
+# Diglett is the platform's Go exception, so the Go checks stay here.
 on:
   push:
     branches: [main]
@@ -87,18 +87,6 @@ jobs:
       expect: |
         --set metrics.serviceMonitor.enabled=true => kind: ServiceMonitor
 
-  # The legacy TrueNAS app chart (deploy/truenas), attached to each release until it is retired.
-  truenas-chart:
-    name: TrueNAS chart
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
-        with:
-          version: v3.16.4
-      - run: helm lint deploy/truenas/diglett --strict
-      - run: helm package deploy/truenas/diglett --version 0.0.0-ci --app-version 0.0.0-ci --destination dist
-
   security:
     name: Security
     uses: zollo/platform/.github/workflows/security.yml@main
@@ -111,7 +99,7 @@ jobs:
   # Version & release on merges to main (Conventional Commits).
   version:
     name: Release
-    needs: [test, chart-lint, truenas-chart, security]
+    needs: [test, chart-lint, security]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: zollo/platform/.github/workflows/release.yml@main
     permissions:
@@ -145,27 +133,3 @@ jobs:
       contents: write
       packages: write
 
-  # The TrueNAS chart is also named "diglett", so it is renamed and attached to the
-  # release only, never pushed to GHCR.
-  truenas-release:
-    name: TrueNAS chart release
-    needs: [version, images]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-      TAG: ${{ needs.version.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v6
-      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
-        with:
-          version: v3.16.4
-      - name: Package
-        run: |
-          helm package deploy/truenas/diglett --version "$VERSION" --app-version "$VERSION" --destination dist
-          mv "dist/diglett-${VERSION}.tgz" "dist/diglett-truenas-${VERSION}.tgz"
-      - name: Attach to GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "dist/diglett-truenas-${VERSION}.tgz" --clobber
