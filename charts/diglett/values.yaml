@@ -27,8 +27,8 @@ serviceAccount:
   name: ""
 
 podAnnotations: {}
-# app.kubernetes.io/name and app.kubernetes.io/instance are reserved for the
-# selector and are dropped if set here.
+# The chart's own labels (app.kubernetes.io/name, instance, component, part-of,
+# version, managed-by and helm.sh/chart) are dropped if set here.
 podLabels: {}
 
 # Matches the distroless nonroot user baked into the image.
@@ -50,12 +50,9 @@ securityContext:
 # Port the container listens on (passed as DIGLETT_PORT).
 containerPort: 8080
 
+# Always ClusterIP (named <fullname>-web); expose Diglett through the ingress.
 service:
-  type: ClusterIP
   port: 80
-  # Only used when type is NodePort or LoadBalancer.
-  nodePort: null
-  annotations: {}
 
 ingress:
   enabled: false
@@ -75,7 +72,8 @@ ingress:
 # Unset values keep the application default (shown in comments), so they don't
 # mask anything set in configFile. Environment variables win over configFile.
 config:
-  # Honour X-Forwarded-For in access logs; enable behind an ingress or proxy. (false)
+  # Log the client address the proxy in front (the ingress) reports in X-Forwarded-For;
+  # enable only behind one. (false)
   trustedProxy: null
   # Timeout for a single DNS exchange. (5s)
   timeout: ""
@@ -132,9 +130,19 @@ autoscaling:
   maxReplicas: 5
   targetCPUUtilizationPercentage: 80
 
+# One PodDisruptionBudget for the web pods (zollo-app): at most maxUnavailable pods
+# down at a time, so a single replica never blocks a node drain.
 podDisruptionBudget:
-  enabled: false
-  minAvailable: 1
+  enabled: true
+  maxUnavailable: 1
+
+# Prometheus Operator ServiceMonitor for /metrics (zollo-app). Prometheus scrapes the
+# pod directly; /metrics answers 404 to requests that came through a proxy.
+metrics:
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    labels: {}
 
 nodeSelector: {}
 tolerations: []

@@ -1,0 +1,1 @@
+{{ include "zollo-app.serviceMonitor" (dict "root" . "component" "web") }}

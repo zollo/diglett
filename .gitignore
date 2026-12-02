@@ -14,3 +14,7 @@ config.local.*
 .idea/
 .vscode/
 *.swp
+
+# Helm dependencies (helm dependency build)
+charts/diglett/charts/
+charts/diglett/Chart.lock

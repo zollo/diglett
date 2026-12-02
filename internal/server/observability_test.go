@@ -139,3 +139,24 @@ func TestUnknownMethodsShareOneLabel(t *testing.T) {
 		t.Fatalf("unknown methods not folded into OTHER:\n%s", body)
 	}
 }
+
+func TestClientIP(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.RemoteAddr = "[2001:db8::1]:4242"
+	r.Header.Add("X-Forwarded-For", "198.51.100.7, 203.0.113.5")
+	if got := clientIP(r, false); got != "2001:db8::1" {
+		t.Fatalf("untrusted: %q", got)
+	}
+	// Only the entry the proxy added counts; the caller wrote the first one.
+	if got := clientIP(r, true); got != "203.0.113.5" {
+		t.Fatalf("trusted: %q", got)
+	}
+	r.Header.Set("X-Forwarded-For", "unknown")
+	if got := clientIP(r, true); got != "2001:db8::1" {
+		t.Fatalf("trusted, not an IP: %q", got)
+	}
+	r.Header.Del("X-Forwarded-For")
+	if got := clientIP(r, true); got != "2001:db8::1" {
+		t.Fatalf("trusted, no header: %q", got)
+	}
+}

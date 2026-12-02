@@ -19,3 +19,8 @@ keywords:
 maintainers:
   - name: Diglett contributors
     url: https://github.com/zollo/diglett
+dependencies:
+  # Shared names, labels, Service, PodDisruptionBudget and ServiceMonitor (zollo/platform).
+  - name: zollo-app
+    version: 0.3.0
+    repository: oci://ghcr.io/zollo/charts

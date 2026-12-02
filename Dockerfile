@@ -9,12 +9,14 @@ RUN go mod download
 
 COPY . .
 
-# Version can be injected at build time: --build-arg VERSION=1.2.3
+# Version injected at build time: APP_VERSION is the platform images workflow's build
+# arg; VERSION (make docker) is the fallback.
 ARG VERSION=dev
+ARG APP_VERSION
 ARG TARGETOS
 ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} \
-    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
+    go build -trimpath -ldflags "-s -w -X main.version=${APP_VERSION:-$VERSION}" \
     -o /out/diglett .
 
 # ---- Runtime stage ---------------------------------------------------------

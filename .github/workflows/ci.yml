@@ -1,42 +1,30 @@
 name: CI
 
-# Test, version and release pipeline (aligned with zollo/azuregos and
-# zollo/certainly):
-#   * Conventional Commits drive the version bump (see pr-title.yml, which
-#     enforces Conventional Commit PR titles — the repo squash-merges with the
-#     PR title as the commit subject, so the title is what versioning reads).
-#   * On every push to main the version is computed, a GitHub Release is cut,
-#     and a signed, multi-arch image is published to GHCR.
-#   * On pull requests the tests run and the image is built (not pushed) to
-#     catch Dockerfile breakage early.
-
+# Built from the Zollo Platform reusable workflows (zollo/platform .github/workflows).
+# Diglett is the platform's Go exception, so the Go checks and the TrueNAS chart stay here.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  # Manual runs (e.g. to re-scan main after a platform workflow change); main-only jobs
+  # still check github.event_name == 'push', so nothing is released.
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least-privilege by default; jobs opt into more as needed.
 permissions:
   contents: read
-
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Only supersede stale PR runs; a release on main must finish once it has
-  # tagged, or the tag would exist without its image.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     name: Build & test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25"
@@ -49,18 +37,35 @@ jobs:
           fi
       - name: Vet
         run: go vet ./...
+      # TestOpenAPIDocIsCurrent fails on a stale docs/openapi.json.
       - name: Test
         run: go test -race ./...
       - name: Build
         run: go build ./...
+      # The binary serves the UI, the API, /openapi.json and /metrics.
+      - name: Smoke
+        run: |
+          set -euo pipefail
+          go build -o /tmp/diglett .
+          DIGLETT_PORT=8080 /tmp/diglett & pid=$!
+          trap 'kill $pid' EXIT
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz && break; sleep 1; done
+          get() { curl -fsS "http://localhost:8080$1"; }
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          body=$(get /); grep -q '<title>' <<<"$body"
+          jq -e '.info.title == "Diglett"' <<<"$(get /openapi.json)"
+          jq -e '.types | length > 0' <<<"$(get /api/types)"
+          test "$(code http://localhost:8080/metrics)" = "200"
+          test "$(code -H 'X-Forwarded-For: 203.0.113.9' http://localhost:8080/metrics)" = "404"
 
-  build-check:
-    name: Build image (PR check)
-    needs: test
+  # The release builds amd64 + arm64; catch an arm64-only break before a release exists.
+  image:
+    name: Image (multi-arch build)
+    needs: [test]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Build (no push)
@@ -69,164 +74,98 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: false
-          cache-from: type=gha
+          cache-from: type=gha,scope=image
+          cache-to: type=gha,mode=max,scope=image
 
-  # Version & release on merges to main. The first release is seeded at v1.0.0;
-  # afterwards the next version is computed from commit history (Conventional
-  # Commits: feat: -> minor, fix: -> patch, type!: or BREAKING CHANGE -> major;
-  # default patch).
+  chart-lint:
+    name: Helm chart
+    uses: zollo/platform/.github/workflows/chart-lint.yml@main
+    with:
+      chart: charts/diglett
+      renders: |
+        -f charts/diglett/ci/full-values.yaml
+      expect: |
+        --set metrics.serviceMonitor.enabled=true => kind: ServiceMonitor
+
+  # The legacy TrueNAS app chart (deploy/truenas), attached to each release until it is retired.
+  truenas-chart:
+    name: TrueNAS chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v3.16.4
+      - run: helm lint deploy/truenas/diglett --strict
+      - run: helm package deploy/truenas/diglett --version 0.0.0-ci --app-version 0.0.0-ci --destination dist
+
+  security:
+    name: Security
+    uses: zollo/platform/.github/workflows/security.yml@main
+    with:
+      codeql-languages: '["go", "javascript-typescript", "actions"]'
+    permissions:
+      contents: read
+      security-events: write
+
+  # Version & release on merges to main (Conventional Commits).
   version:
-    name: Version & tag
-    needs: test
+    name: Release
+    needs: [test, chart-lint, truenas-chart, security]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: zollo/platform/.github/workflows/release.yml@main
+    permissions:
+      contents: write
+
+  images:
+    name: Images
+    needs: [version]
+    uses: zollo/platform/.github/workflows/images.yml@main
+    with:
+      version: ${{ needs.version.outputs.version }}
+      tag: ${{ needs.version.outputs.tag }}
+      images: '[{"context": "."}]'
+      platforms: linux/amd64,linux/arm64
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+      security-events: write
+
+  chart:
+    name: Helm chart release
+    needs: [version, images]
+    uses: zollo/platform/.github/workflows/chart-publish.yml@main
+    with:
+      chart: charts/diglett
+      version: ${{ needs.version.outputs.version }}
+      tag: ${{ needs.version.outputs.tag }}
+    permissions:
+      contents: write
+      packages: write
+
+  # The TrueNAS chart is also named "diglett", so it is renamed and attached to the
+  # release only, never pushed to GHCR.
+  truenas-release:
+    name: TrueNAS chart release
+    needs: [version, images]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    outputs:
-      version: ${{ steps.final.outputs.version }}
-      tag: ${{ steps.final.outputs.tag }}
-      major_minor: ${{ steps.final.outputs.major_minor }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Check for existing version tags
-        id: check
-        run: |
-          if [ -z "$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*')" ]; then
-            echo "seed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "seed=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Seed initial version (v1.0.0)
-        if: steps.check.outputs.seed == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a v1.0.0 -m "Release v1.0.0"
-          git push origin v1.0.0
-      - name: Determine next version
-        id: tag
-        if: steps.check.outputs.seed == 'false'
-        uses: mathieudutour/github-tag-action@v7.0.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          default_bump: patch
-      - name: Resolve version outputs
-        id: final
-        run: |
-          if [ "${{ steps.check.outputs.seed }}" = "true" ]; then
-            VERSION=1.0.0
-            TAG=v1.0.0
-          else
-            VERSION='${{ steps.tag.outputs.new_version }}'
-            TAG='${{ steps.tag.outputs.new_tag }}'
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "major_minor=$(echo "$VERSION" | cut -d. -f1-2)" >> "$GITHUB_OUTPUT"
-      - name: Create GitHub release
-        if: steps.final.outputs.tag != ''
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.final.outputs.tag }}
-          name: ${{ steps.final.outputs.tag }}
-          generate_release_notes: true
-
-  images:
-    name: Build, sign & publish image
-    needs: [version]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write        # push images to GHCR
-      id-token: write        # keyless cosign signing + attestation (OIDC)
-      attestations: write    # store build provenance attestation
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - name: Install cosign
-        uses: sigstore/cosign-installer@v3
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Metadata (tags, labels)
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=latest
-            type=raw,value=${{ needs.version.outputs.version }}
-            type=raw,value=${{ needs.version.outputs.major_minor }}
-            type=sha,format=short
-          labels: |
-            org.opencontainers.image.title=Diglett
-            org.opencontainers.image.description=Free, open-source web DNS lookup tool and API
-            org.opencontainers.image.licenses=MIT
-            org.opencontainers.image.version=${{ needs.version.outputs.version }}
-      - name: Build & push
-        id: build
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            VERSION=${{ needs.version.outputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Sign image (keyless)
-        env:
-          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "${IMAGE}@${DIGEST}"
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
-
-  # Publish the Helm chart in lockstep with the image: chart version and
-  # appVersion are both the release version, so chart X.Y.Z deploys image X.Y.Z.
-  # Runs after the image job so the chart never points at a missing image.
-  chart:
-    name: Package & publish Helm chart
-    needs: [version, images]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write        # attach the chart to the GitHub release
-      packages: write        # push the chart to GHCR
     env:
       VERSION: ${{ needs.version.outputs.version }}
       TAG: ${{ needs.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: actions/checkout@v6
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
         with:
           version: v3.16.4
       - name: Package
-        run: helm package charts/diglett --version "$VERSION" --app-version "$VERSION" --destination dist
-      - name: Push to GHCR
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ${{ env.REGISTRY }} -u "${{ github.actor }}" --password-stdin
-          helm push "dist/diglett-${VERSION}.tgz" "oci://${{ env.REGISTRY }}/${{ github.repository_owner }}/charts"
-      # The TrueNAS chart is also named "diglett", so package it separately and
-      # rename it; it is attached to the release only, not pushed to GHCR.
-      - name: Package TrueNAS chart
-        run: |
-          helm package deploy/truenas/diglett --version "$VERSION" --app-version "$VERSION" --destination dist/truenas
-          mv "dist/truenas/diglett-${VERSION}.tgz" "dist/diglett-truenas-${VERSION}.tgz"
+          helm package deploy/truenas/diglett --version "$VERSION" --app-version "$VERSION" --destination dist
+          mv "dist/diglett-${VERSION}.tgz" "dist/diglett-truenas-${VERSION}.tgz"
       - name: Attach to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "dist/diglett-${VERSION}.tgz" "dist/diglett-truenas-${VERSION}.tgz" --clobber
+        run: gh release upload "$TAG" "dist/diglett-truenas-${VERSION}.tgz" --clobber
