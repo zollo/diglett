@@ -10,7 +10,7 @@ version: 0.0.0-dev
 home: https://github.com/zollo/diglett
 sources:
   - https://github.com/zollo/diglett
-icon: https://raw.githubusercontent.com/zollo/diglett/main/deploy/truenas/diglett/icon.svg
+icon: https://raw.githubusercontent.com/zollo/diglett/main/web/static/icons/logo.svg
 keywords:
   - dns
   - dig
