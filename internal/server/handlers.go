@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -15,7 +15,7 @@ import (
 // resolversResponse is returned by GET /api/resolvers.
 type resolversResponse struct {
 	Resolvers []lookup.Resolver `json:"resolvers"`
-	Defaults  []string          `json:"defaults"`
+	Defaults  []string          `json:"defaults" desc:"Resolver ids used when a lookup names none."`
 	Types     []string          `json:"types"`
 }
 
@@ -28,15 +28,15 @@ func (s *Server) handleResolvers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleTypes(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"types": lookup.SupportedTypes()})
+	writeJSON(w, http.StatusOK, typesResponse{Types: lookup.SupportedTypes()})
 }
 
 func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"version": s.version, "name": "diglett"})
+	writeJSON(w, http.StatusOK, versionResponse{Name: "diglett", Version: s.version})
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	writeJSON(w, http.StatusOK, healthResponse{Status: "ok"})
 }
 
 // handleLookup accepts both POST (JSON body) and GET (query parameters) so the
@@ -152,12 +152,12 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(v); err != nil {
-		log.Printf("diglett: failed to encode response: %v", err)
+		slog.Error("failed to encode response", "error", err)
 	}
 }
 
 func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]string{"error": msg})
+	writeJSON(w, status, errorResponse{Error: msg})
 }
 
 func wantsText(r *http.Request) bool {

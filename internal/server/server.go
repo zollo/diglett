@@ -24,29 +24,31 @@ type Server struct {
 	svc     *lookup.Service
 	static  fs.FS
 	version string
+	metrics *metrics
 }
 
 // New constructs a Server from configuration, a lookup service and the static
 // asset filesystem for the web UI.
 func New(cfg config.Config, svc *lookup.Service, static fs.FS, version string) *Server {
-	return &Server{cfg: cfg, svc: svc, static: static, version: version}
+	return &Server{cfg: cfg, svc: svc, static: static, version: version, metrics: newMetrics()}
 }
 
 // Handler returns the root HTTP handler with all routes registered.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/api/lookup", s.handleLookup)
-	mux.HandleFunc("/api/resolvers", s.handleResolvers)
-	mux.HandleFunc("/api/types", s.handleTypes)
-	mux.HandleFunc("/api/version", s.handleVersion)
-	mux.HandleFunc("/healthz", s.handleHealth)
+	// The API routes come from the same table as the OpenAPI document.
+	for _, rt := range apiRoutes {
+		mux.HandleFunc(rt.Path, rt.handler(s))
+	}
+	mux.HandleFunc("GET /openapi.json", s.handleOpenAPI)
+	mux.Handle("GET /metrics", s.metrics.handler())
 
 	// Serve the embedded web UI at the root.
 	fileServer := http.FileServer(http.FS(s.static))
 	mux.Handle("/", fileServer)
 
-	return logRequests(withCORS(mux))
+	return s.metrics.observe(withCORS(mux))
 }
 
 // ListenAndServe starts the HTTP server and blocks until ctx is cancelled or an

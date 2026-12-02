@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"log/slog"
 	"net"
 	"os"
 	"os/signal"
@@ -28,6 +29,7 @@ func main() {
 	var (
 		configPath  = flag.String("config", "", "path to a YAML config file (or set DIGLETT_CONFIG)")
 		showVersion = flag.Bool("version", false, "print version and exit")
+		openapiPath = flag.String("openapi", "", "write the OpenAPI document to this path and exit")
 	)
 	flag.Parse()
 
@@ -35,8 +37,18 @@ func main() {
 		fmt.Println("diglett", version)
 		return
 	}
+	if *openapiPath != "" {
+		// The committed docs/openapi.json is written with the version "1.0.0" so it
+		// doesn't change with every release; the server reports its own.
+		if err := os.WriteFile(*openapiPath, server.OpenAPIJSON(server.SpecVersion), 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "diglett:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
-	log.SetFlags(log.LstdFlags | log.LUTC)
+	// JSON lines on stdout, like every Zollo Platform app.
+	server.SetDefaultLogger(server.NewLogger(os.Stdout, slog.LevelInfo))
 
 	cfg, err := config.Load(*configPath)
 	if err != nil {
@@ -57,9 +69,9 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	log.Printf("diglett %s listening on http://%s (%d resolvers configured)", version, addr, len(cfg.Resolvers))
+	slog.Info("listening", "version", version, "address", addr, "resolvers", len(cfg.Resolvers))
 	if err := srv.ListenAndServe(ctx, addr); err != nil {
 		log.Fatalf("diglett: server error: %v", err)
 	}
-	log.Println("diglett: shut down cleanly")
+	slog.Info("shut down cleanly")
 }
