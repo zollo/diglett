@@ -18,15 +18,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-// Logs and metrics follow the Zollo Platform pattern (P6), the same names and labels
-// as the Python apps' zollo_platform.observability, so one dashboard serves them all:
-//
-//   - one JSON object per log line on stdout: time, level, logger, service, message,
-//     request_id, plus one "request" line per HTTP request;
-//   - X-Request-ID taken from the request (when safe) or generated, and returned;
-//   - Prometheus text at /metrics: http_requests_total{service,method,route,status},
-//     http_request_duration_seconds{service,method,route} and
-//     http_requests_in_progress{service}, labelled by the mux pattern, never the raw path.
+// Platform P6: the same log fields and metric names as zollo_platform.observability
+// (the Python apps), so one Grafana dashboard covers them all.
 
 // ServiceName labels every log line and metric.
 const ServiceName = "diglett"
