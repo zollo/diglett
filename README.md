@@ -298,10 +298,10 @@ Diglett uses [Semantic Versioning](https://semver.org/) driven by
   `feat: add X`, `fix: correct Y`, `docs: …`, `ci: …`. The repo squash-merges
   with the **PR title as the commit subject**, so the title determines the
   version bump.
-- **On every merge to `main`**, CI computes the next version from the commits
+- **On every merge to `main`**, CI (built on the zollo/platform reusable workflows) computes the next version from the commits
   since the last tag — `feat:` → minor, `fix:` → patch, `type!:` (e.g.
   `feat!:`) → major, otherwise patch — then tags it, publishes a **GitHub
-  Release** with auto-generated notes, builds/pushes the signed image, and
+  Release** with auto-generated notes, builds, scans, signs and pushes the image, and
   publishes the Helm chart at the same version to
   `oci://ghcr.io/zollo/charts/diglett` (also attached to the release, with the
   TrueNAS chart as `diglett-truenas-X.Y.Z.tgz`).

@@ -48,7 +48,7 @@ func (s *Server) Handler() http.Handler {
 	fileServer := http.FileServer(http.FS(s.static))
 	mux.Handle("/", fileServer)
 
-	return s.metrics.observe(withCORS(mux))
+	return s.metrics.observe(withCORS(mux), s.cfg.Server.TrustedProxy)
 }
 
 // ListenAndServe starts the HTTP server and blocks until ctx is cancelled or an

@@ -159,7 +159,8 @@ func newRequestID() string {
 }
 
 // observe wraps the mux: request id, one access log line and the request metrics.
-func (m *metrics) observe(next http.Handler) http.Handler {
+// trustedProxy logs the client the proxy in front reports (server.trusted_proxy).
+func (m *metrics) observe(next http.Handler, trustedProxy bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get(requestIDHeader)
 		if !safeRequestID.MatchString(id) {
@@ -194,7 +195,7 @@ func (m *metrics) observe(next http.Handler) http.Handler {
 				"route", route,
 				"path", r.URL.Path,
 				"status", rec.status,
-				"client", clientIP(r),
+				"client", clientIP(r, trustedProxy),
 				"duration_ms", float64(elapsed.Microseconds())/1000,
 			)
 		}()
@@ -202,8 +203,20 @@ func (m *metrics) observe(next http.Handler) http.Handler {
 	})
 }
 
-// clientIP is the peer address (the ingress, behind a proxy).
-func clientIP(r *http.Request) string {
+// clientIP is the peer address, or with trustedProxy the last X-Forwarded-For entry:
+// the one the proxy in front added. Earlier entries come from the caller and can be forged.
+func clientIP(r *http.Request, trustedProxy bool) string {
+	if trustedProxy {
+		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
+			last := xff[len(xff)-1]
+			if i := strings.LastIndexByte(last, ','); i >= 0 {
+				last = last[i+1:]
+			}
+			if ip := strings.TrimSpace(last); ip != "" {
+				return ip
+			}
+		}
+	}
 	host := r.RemoteAddr
 	if i := strings.LastIndexByte(host, ':'); i >= 0 {
 		host = host[:i]

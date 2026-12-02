@@ -7,12 +7,15 @@
   "DIGLETT_ALLOW_CUSTOM_RESOLVERS" .Values.config.allowCustomResolvers
   "DIGLETT_DEFAULT_RESOLVERS" .Values.config.defaultResolvers
 }}
+{{- if and .Values.service.type (ne .Values.service.type "ClusterIP") }}
+{{- fail "service.type was removed: the Service is always ClusterIP. Use ingress, or kubectl port-forward." }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "diglett.fullname" . }}
+  name: {{ include "diglett.webName" . }}
   labels:
-    {{- include "diglett.labels" . | nindent 4 }}
+    {{- include "diglett.componentLabels" . | nindent 4 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
@@ -32,8 +35,8 @@ spec:
         {{- end }}
       {{- end }}
       labels:
-        {{- include "diglett.labels" . | nindent 8 }}
-        {{- with omit .Values.podLabels "app.kubernetes.io/name" "app.kubernetes.io/instance" }}
+        {{- include "diglett.componentLabels" . | nindent 8 }}
+        {{- with omit .Values.podLabels "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/component" }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
@@ -44,13 +47,13 @@ spec:
       serviceAccountName: {{ include "diglett.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
       securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+        {{- include "zollo-app.podSecurityContext" .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: {{ .Chart.Name }}
           image: {{ include "diglett.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
+            {{- include "zollo-app.securityContext" .Values.securityContext | nindent 12 }}
           ports:
             - name: http
               containerPort: {{ .Values.containerPort }}
@@ -97,19 +100,4 @@ spec:
           configMap:
             name: {{ include "diglett.fullname" . }}
       {{- end }}
-      {{- with .Values.nodeSelector }}
-      nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.affinity }}
-      affinity:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.tolerations }}
-      tolerations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.topologySpreadConstraints }}
-      topologySpreadConstraints:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      {{- include "zollo-app.scheduling" .Values | nindent 6 }}

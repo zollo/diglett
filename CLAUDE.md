@@ -36,7 +36,8 @@ internal/server       net/http mux: /api/lookup (GET|POST), /api/resolvers, /api
   observability.go    platform logs/metrics (P6): JSON slog lines, X-Request-ID, Prometheus
                       http_* metrics by mux pattern; /metrics is 404 through a proxy
 web/                  embed.go + static/ (vanilla HTML/CSS/JS, dark blue theme, icons)
-charts/diglett        Helm chart (HPA, PDB, chart tests under ci/)
+charts/diglett        Helm chart on the zollo-app library chart (`<fullname>-web` Deployment/Service,
+                      HPA, PDB, ServiceMonitor); `helm dependency build charts/diglett` first
 ```
 
 - The UI is only a client of the same JSON API; anything it does must work with `curl`, and
@@ -54,11 +55,15 @@ charts/diglett        Helm chart (HPA, PDB, chart tests under ci/)
 
 ## CI, releases & deployments
 
-`.github/workflows/ci.yml`: gofmt check, vet, race tests and build on every PR, plus a multi-arch
-image build; on push to `main` it computes the next semver (Conventional Commits, seeded at
-v1.0.0), creates the release and publishes the signed image `ghcr.io/zollo/diglett`.
-`helm.yml` lints and publishes the chart to `oci://ghcr.io/zollo/charts/diglett`. PR titles must
-be Conventional Commits (`pr-title.yml`); squash merge. See CONTRIBUTING.md.
+`.github/workflows/ci.yml` is assembled from the zollo/platform reusable workflows (`@main`), plus
+Diglett's own Go job (gofmt check, vet, race tests, build and a smoke run of the binary), a
+multi-arch image build on PRs and the TrueNAS chart lint: `chart-lint` and `security` (gitleaks,
+CodeQL go/js/actions) on every PR; on push to `main`, `release` computes the next semver and creates
+the GitHub release, `images` builds, scans (Grype), signs and attests `ghcr.io/zollo/diglett`
+(amd64 + arm64; build arg `APP_VERSION`), `chart-publish` publishes the chart to
+`oci://ghcr.io/zollo/charts/diglett` and the TrueNAS chart is attached to the release. Change
+shared CI behaviour in zollo/platform, not here. PR titles must be Conventional Commits
+(`pr-title.yml`); squash merge. See CONTRIBUTING.md.
 
 - Deployed by Argo CD from zollo/homelab-k8s `gitops/apps/diglett/{dev,prod}`.
 - `deploy/truenas/`: legacy TrueNAS app (being retired, see the Zollo Platform plan).
