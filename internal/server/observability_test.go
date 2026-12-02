@@ -151,6 +151,10 @@ func TestClientIP(t *testing.T) {
 	if got := clientIP(r, true); got != "203.0.113.5" {
 		t.Fatalf("trusted: %q", got)
 	}
+	r.Header.Set("X-Forwarded-For", "unknown")
+	if got := clientIP(r, true); got != "2001:db8::1" {
+		t.Fatalf("trusted, not an IP: %q", got)
+	}
 	r.Header.Del("X-Forwarded-For")
 	if got := clientIP(r, true); got != "2001:db8::1" {
 		t.Fatalf("trusted, no header: %q", got)

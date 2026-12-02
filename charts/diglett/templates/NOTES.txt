@@ -14,3 +14,8 @@ Forward a local port and open http://127.0.0.1:8080:
 
 Prometheus scrapes /metrics through the ServiceMonitor (the path answers 404 through the ingress).
 {{- end }}
+{{- if not .Values.imagePullSecrets }}
+
+If pods sit in ImagePullBackOff, the GHCR package is private: create a
+docker-registry secret for ghcr.io and set imagePullSecrets.
+{{- end }}

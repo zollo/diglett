@@ -10,6 +10,9 @@
 {{- if and .Values.service.type (ne .Values.service.type "ClusterIP") }}
 {{- fail "service.type was removed: the Service is always ClusterIP. Use ingress, or kubectl port-forward." }}
 {{- end }}
+{{- if .Values.service.annotations }}
+{{- fail "service.annotations was removed: the zollo-app Service takes no annotations." }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -36,7 +39,7 @@ spec:
       {{- end }}
       labels:
         {{- include "diglett.componentLabels" . | nindent 8 }}
-        {{- with omit .Values.podLabels "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/component" }}
+        {{- with omit .Values.podLabels "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/component" "app.kubernetes.io/part-of" "app.kubernetes.io/version" "app.kubernetes.io/managed-by" "helm.sh/chart" }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:

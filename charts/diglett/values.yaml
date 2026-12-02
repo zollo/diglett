@@ -27,8 +27,8 @@ serviceAccount:
   name: ""
 
 podAnnotations: {}
-# app.kubernetes.io/name and app.kubernetes.io/instance are reserved for the
-# selector and are dropped if set here.
+# The chart's own labels (app.kubernetes.io/name, instance, component, part-of,
+# version, managed-by and helm.sh/chart) are dropped if set here.
 podLabels: {}
 
 # Matches the distroless nonroot user baked into the image.

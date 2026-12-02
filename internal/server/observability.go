@@ -8,6 +8,7 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"strconv"
 	"strings"
@@ -212,8 +213,9 @@ func clientIP(r *http.Request, trustedProxy bool) string {
 			if i := strings.LastIndexByte(last, ','); i >= 0 {
 				last = last[i+1:]
 			}
-			if ip := strings.TrimSpace(last); ip != "" {
-				return ip
+			// Anything but a bare IP (a port, "unknown", an obfuscated id) falls back to the peer.
+			if ip, err := netip.ParseAddr(strings.TrimSpace(last)); err == nil {
+				return ip.String()
 			}
 		}
 	}

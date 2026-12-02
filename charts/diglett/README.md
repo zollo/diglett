@@ -84,6 +84,7 @@ helm test diglett -n diglett   # hits /healthz through the Service
   pod selector gains `app.kubernetes.io/component: web` (a selector can't change in place,
   hence the new name). The Ingress follows. Expect one rollout while the new pods start.
 - `service.type` and `service.nodePort` were removed: the Service is always ClusterIP.
-  Setting `service.type` to anything else fails the render.
+  Setting `service.type` to anything else fails the render, and so does
+  `service.annotations` (the shared Service template takes none).
 - The PodDisruptionBudget is on by default, with `maxUnavailable: 1` instead of
   `minAvailable`.
