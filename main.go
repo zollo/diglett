@@ -8,7 +8,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"log"
 	"log/slog"
 	"net"
 	"os"
@@ -52,7 +51,8 @@ func main() {
 
 	cfg, err := config.Load(*configPath)
 	if err != nil {
-		log.Fatalf("diglett: configuration error: %v", err)
+		slog.Error("configuration error", "error", err)
+		os.Exit(1)
 	}
 
 	svc := lookup.NewService(lookup.Options{
@@ -71,7 +71,8 @@ func main() {
 
 	slog.Info("listening", "version", version, "address", addr, "resolvers", len(cfg.Resolvers))
 	if err := srv.ListenAndServe(ctx, addr); err != nil {
-		log.Fatalf("diglett: server error: %v", err)
+		slog.Error("server error", "error", err)
+		os.Exit(1)
 	}
 	slog.Info("shut down cleanly")
 }

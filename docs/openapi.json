@@ -393,7 +393,17 @@
                 }
               }
             },
-            "description": "Invalid request (no hostname, too many hostnames or resolvers, unknown resolver)."
+            "description": "Invalid request: malformed JSON body, no hostname, too many hostnames or resolvers, an unknown resolver or record type."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Method not allowed."
           }
         },
         "summary": "Look up DNS records (query parameters)"
@@ -447,7 +457,17 @@
                 }
               }
             },
-            "description": "Invalid request (no hostname, too many hostnames or resolvers, unknown resolver)."
+            "description": "Invalid request: malformed JSON body, no hostname, too many hostnames or resolvers, an unknown resolver or record type."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Method not allowed."
           }
         },
         "summary": "Look up DNS records"

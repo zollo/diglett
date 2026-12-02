@@ -38,6 +38,12 @@ var safeRequestID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
 // quietPaths are probes and scrapes: no access log line, no request metrics.
 var quietPaths = map[string]bool{"/healthz": true, "/metrics": true}
 
+// knownMethods bound the method label: anything else counts as "OTHER".
+var knownMethods = map[string]bool{
+	http.MethodGet: true, http.MethodHead: true, http.MethodPost: true, http.MethodPut: true,
+	http.MethodPatch: true, http.MethodDelete: true, http.MethodOptions: true,
+}
+
 // proxyHeaders mark a request that came through the ingress or another proxy.
 var proxyHeaders = []string{"X-Forwarded-For", "X-Forwarded-Host", "X-Real-Ip", "Forwarded"}
 
@@ -183,8 +189,13 @@ func (m *metrics) observe(next http.Handler) http.Handler {
 			if route == "" {
 				route = "<unmatched>"
 			}
-			m.requests.WithLabelValues(ServiceName, r.Method, route, strconv.Itoa(rec.status)).Inc()
-			m.duration.WithLabelValues(ServiceName, r.Method, route).Observe(elapsed.Seconds())
+			// Labels stay bounded: the mux pattern, never the path; a known method or OTHER.
+			method := r.Method
+			if !knownMethods[method] {
+				method = "OTHER"
+			}
+			m.requests.WithLabelValues(ServiceName, method, route, strconv.Itoa(rec.status)).Inc()
+			m.duration.WithLabelValues(ServiceName, method, route).Observe(elapsed.Seconds())
 			slog.InfoContext(r.Context(), "request",
 				"method", r.Method,
 				"route", route,

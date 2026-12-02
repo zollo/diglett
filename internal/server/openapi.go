@@ -133,7 +133,11 @@ func OpenAPI(version string) map[string]any {
 			responses := map[string]any{"200": map[string]any{"description": "OK", "content": content}}
 			if op.Body != nil || len(op.Query) > 0 {
 				responses["400"] = map[string]any{
-					"description": "Invalid request (no hostname, too many hostnames or resolvers, unknown resolver).",
+					"description": "Invalid request: malformed JSON body, no hostname, too many hostnames or resolvers, an unknown resolver or record type.",
+					"content":     map[string]any{"application/json": map[string]any{"schema": errRef}},
+				}
+				responses["405"] = map[string]any{
+					"description": "Method not allowed.",
 					"content":     map[string]any{"application/json": map[string]any{"schema": errRef}},
 				}
 			}

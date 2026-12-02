@@ -126,3 +126,16 @@ func TestOpenAPIServedWithServerVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestUnknownMethodsShareOneLabel(t *testing.T) {
+	h := testServer().Handler()
+	for _, m := range []string{"FOO", "BAR"} {
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, httptest.NewRequest(m, "/api/types", nil))
+	}
+	body := get(t, h, "/metrics", nil).Body.String()
+	if !strings.Contains(body, `http_requests_total{method="OTHER",route="/api/types",service="diglett",status="200"} 2`) ||
+		strings.Contains(body, `method="FOO"`) {
+		t.Fatalf("unknown methods not folded into OTHER:\n%s", body)
+	}
+}

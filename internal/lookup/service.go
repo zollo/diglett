@@ -207,6 +207,18 @@ func (s *Service) Do(ctx context.Context, req Request) (*Response, error) {
 	// Include any validation errors (e.g. invalid IPs in reverse mode).
 	results = append(results, invalid...)
 
+	// Required arrays are never null in the JSON (the OpenAPI document says so).
+	for i := range results {
+		if results[i].Answers == nil {
+			results[i].Answers = []Record{}
+		}
+		for j := range results[i].Trace {
+			if results[i].Trace[j].Records == nil {
+				results[i].Trace[j].Records = []Record{}
+			}
+		}
+	}
+
 	return &Response{
 		Queries:    results,
 		DurationMs: time.Since(start).Milliseconds(),
