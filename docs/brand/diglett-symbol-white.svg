@@ -1,0 +1,5 @@
+<svg fill="#ffffff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>Diglett</title>
+  <path fill="#ffffff" d="M161 61 A22 22 0 0 1 205 61 V193 A22 22 0 0 1 161 193 Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M119 81 a68 68 0 1 0 0.01 0 Z M119 119 a30 30 0 1 0 0.01 0 Z"/>
+  <circle cx="125" cy="143" r="15" fill="#ffffff"/>
+</svg>

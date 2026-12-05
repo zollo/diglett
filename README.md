@@ -280,6 +280,8 @@ The web UI (`web/static/`) is plain HTML, CSS and JavaScript with no build
 step, embedded into the binary with `go:embed`. The logo is
 [`web/static/icons/logo.svg`](web/static/icons/logo.svg); the PNG icons,
 `favicon.ico` and `apple-touch-icon.png` next to it are rendered from it.
+The brand masters (symbol, small-size cut, lockups, wordmark, one-colour
+versions) are in [`docs/brand/`](docs/brand/).
 
 ### Releases & versioning
 
