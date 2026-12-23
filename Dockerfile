@@ -1,5 +1,7 @@
 # ---- Build stage -----------------------------------------------------------
-FROM golang:1.25-alpine AS build
+# Runs on the builder's own platform and cross-compiles (GOARCH below): compiling under
+# QEMU emulation took minutes.
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS build
 
 WORKDIR /src
 
